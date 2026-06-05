@@ -3,7 +3,7 @@ from database import Base
 from datetime import datetime
 
 class Task(Base):
-    __tablename__ = "task"
+    __tablename__ = "tasks"
 
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String(200), nullable=False)
