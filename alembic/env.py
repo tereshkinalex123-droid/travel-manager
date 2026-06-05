@@ -8,6 +8,7 @@ from alembic import context
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 from database import Base
+from models import Task, User
 
 config = context.config
 

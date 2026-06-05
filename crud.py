@@ -1,6 +1,6 @@
 from sqlalchemy import select, update, delete
 from sqlalchemy.ext.asyncio import AsyncSession
-from models import Task
+from models import Task, User
 from schemas import TaskCreate, TaskUpdate
 
 async def create_task(db: AsyncSession, task: TaskCreate, user_id: int) -> Task:
@@ -53,3 +53,14 @@ async def delete_task(db: AsyncSession, task_id: int, user_id: int):
     )
     await db.execute(stmt)
     await db.commit()
+
+async def get_user_by_username(db: AsyncSession, username: str):
+    result = await db.execute(select(User).where(User.username == username))
+    return result.scalar_one_or_none()
+
+async def create_user(db: AsyncSession, username: str, hashed_password: str):
+    db_user = User(username=username, hashed_password=hashed_password)
+    db.add(db_user)
+    await db.commit()
+    await db.refresh(db_user)
+    return db_user
