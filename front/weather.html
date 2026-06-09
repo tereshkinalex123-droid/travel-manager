@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Погода</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 50px; }
+        input { padding: 8px; }
+        button { padding: 8px; cursor: pointer; }
+        #weather-info { margin-top: 20px; font-size: 1.2em; }
+    </style>
+</head>
+<body>
+    <h2>Узнать погоду в городе</h2>
+    <p><a href="auth.html">Назад на страницу входа</a></p>
+
+    <input type="text" id="city-input" placeholder="Введите город на английском">
+    <button onclick="getWeather()">Узнать</button>
+
+    <div id="weather-info"></div>
+
+    <script>
+        const BACKEND_URL = "http://localhost:8000";
+
+        async function getWeather() {
+            const city = document.getElementById("city-input").value;
+            const container = document.getElementById("weather-info");
+            container.innerHTML = "Загрузка...";
+
+            const response = await fetch(`${BACKEND_URL}/weather/${city}`);
+
+            if (response.ok) {
+                const data = await response.json();
+                container.innerHTML = `
+                    <p><strong>Город:</strong> ${data.city}</p>
+                    <p><strong>Температура:</strong> ${data.temperature}°C</p>
+                    <p><strong>Осадки:</strong> ${data.condition}</p>
+                `;
+            } else {
+                container.innerHTML = "<p style='color:red;'>Город не найден или ошибка API.</p>";
+            }
+        }
+    </script>
+</body>
+</html>

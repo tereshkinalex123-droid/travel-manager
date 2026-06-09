@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException
+#auth
+from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 from database import get_db
@@ -21,12 +22,14 @@ async def register(user: UserCreate, db: AsyncSession = Depends(get_db)):
 
 @router.post("/login", response_model=Token)
 async def login(
+        response: Response,
         form_data: OAuth2PasswordRequestForm = Depends(),
         db: AsyncSession = Depends(get_db)
 ):
     user = await get_user_by_username(db, form_data.username)
     if not user or not verify_password(form_data.password, user.hashed_password):
         raise HTTPException(status_code=401, detail="Incorrect username or password")
-
     access_token = security.create_access_token(uid=user.username)
+    security.set_access_cookies(access_token, response)
+    print(access_token)
     return {"access_token": access_token, "token_type": "bearer"}

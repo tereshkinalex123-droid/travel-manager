@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Авторизация</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 50px; }
+        .form-group { margin-bottom: 15px; }
+        input { padding: 8px; width: 250px; }
+        button { padding: 8px 15px; cursor: pointer; }
+        .box { border: 1px solid #ccc; padding: 20px; margin-bottom: 20px; width: 300px; }
+    </style>
+</head>
+<body>
+    <h2>Система авторизации</h2>
+
+    <div class="box">
+        <h3>Регистрация</h3>
+        <div class="form-group">
+            <input type="text" id="reg-username" placeholder="Имя пользователя">
+        </div>
+        <div class="form-group">
+            <input type="password" id="reg-password" placeholder="Пароль">
+        </div>
+        <button onclick="register()">Зарегистрироваться</button>
+    </div>
+
+    <div class="box">
+        <h3>Вход</h3>
+        <div class="form-group">
+            <input type="text" id="login-username" placeholder="Имя пользователя">
+        </div>
+        <div class="form-group">
+            <input type="password" id="login-password" placeholder="Пароль">
+        </div>
+        <button onclick="login()">Войти</button>
+    </div>
+
+    <p><a href="tasks.html">Перейти к задачам (требуется вход)</a></p>
+    <p><a href="weather.html">Посмотреть погоду (публичная страница)</a></p>
+
+    <script>
+        const BACKEND_URL = "http://localhost:8000";
+
+        async function register() {
+            const username = document.getElementById("reg-username").value;
+            const password = document.getElementById("reg-password").value;
+
+            const response = await fetch(`${BACKEND_URL}/auth/register`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username, password })
+            });
+
+            const data = await response.json();
+            alert(response.ok ? "Успешная регистрация!" : "Ошибка: " + JSON.stringify(data.detail));
+        }
+
+        async function login() {
+            const username = document.getElementById("login-username").value;
+            const password = document.getElementById("login-password").value;
+
+            const formData = new FormData();
+            formData.append("username", username);
+            formData.append("password", password);
+
+            const response = await fetch(`${BACKEND_URL}/auth/login`, {
+                method: "POST",
+                body: formData,
+                credentials: "include" // Разрешает принимать и сохранять куки от бэкенда
+            });
+
+            if (response.ok) {
+                alert("Вход выполнен успешно! Куки сохранены.");
+                window.location.href = "tasks.html"; // Перенаправляем на задачи
+            } else {
+                const data = await response.json();
+                alert("Ошибка входа: " + JSON.stringify(data.detail));
+            }
+        }
+    </script>
+</body>
+</html>

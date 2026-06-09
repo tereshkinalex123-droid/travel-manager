@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Мои задачи</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 50px; }
+        .box { border: 1px solid #ccc; padding: 20px; width: 500px; margin-bottom: 20px; }
+        .form-group { margin-bottom: 10px; }
+        .form-group input, .form-group textarea { width: 95%; padding: 8px; }
+        .task-item { border-bottom: 1px solid #eee; padding: 15px 0; width: 500px; display: flex; justify-content: space-between; align-items: center; }
+        .completed { text-decoration: line-through; color: gray; }
+        button { padding: 5px 10px; cursor: pointer; margin-left: 5px; }
+        .tag { font-size: 0.8em; background: #eee; padding: 3px 6px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <h2>Список ваших задач</h2>
+    <p><a href="auth.html">Назад на страницу входа</a></p>
+
+    <!-- Форма создания задачи, соответствующая TaskCreate -->
+    <div class="box">
+        <h3>Создать новую задачу</h3>
+        <div class="form-group">
+            <input type="text" id="task-title" placeholder="Название задачи (Обязательно)">
+        </div>
+        <div class="form-group">
+            <input type="text" id="task-city" placeholder="Город (Обязательно, мин. 2 символа)">
+        </div>
+        <div class="form-group">
+            <textarea id="task-desc" placeholder="Описание (Необязательно)"></textarea>
+        </div>
+        <button onclick="createTask()">Добавить задачу</button>
+    </div>
+
+    <h3>Ваш список дел:</h3>
+    <div id="tasks-list">Загрузка...</div>
+
+    <script>
+        const BACKEND_URL = "http://localhost:8000";
+
+        // Функция для чтения CSRF-токена из кук
+        function getCookie(name) {
+            const value = `; ${document.cookie}`;
+            const parts = value.split(`; ${name}=`);
+            if (parts.length === 2) return parts.pop().split(';').shift();
+            return null;
+        }
+
+        // Получение задач (GET)
+        async function loadTasks() {
+            const response = await fetch(`${BACKEND_URL}/tasks/`, {
+                method: "GET",
+                credentials: "include"
+            });
+
+            if (response.status === 401) {
+                document.getElementById("tasks-list").innerHTML =
+                    "<p style='color:red;'>Вы не авторизованы! Войдите в систему.</p>";
+                return;
+            }
+
+            const tasks = await response.json();
+            const container = document.getElementById("tasks-list");
+            container.innerHTML = "";
+
+            if (tasks.length === 0) {
+                container.innerHTML = "У вас пока нет задач.";
+                return;
+            }
+
+            tasks.forEach(task => {
+                const div = document.createElement("div");
+                div.className = "task-item";
+
+                // Проверяем статус выполнения для отображения класса зачеркивания
+                const titleClass = task.is_completed ? "completed" : "";
+                const buttonText = task.is_completed ? "Открыть" : "Выполнить";
+
+                div.innerHTML = `
+                    <div class="${titleClass}">
+                        <strong>${task.title}</strong> <span class="tag">📍 ${task.city}</span>
+                        ${task.description ? `<br><small style="color:666">${task.description}</small>` : ''}
+                    </div>
+                    <div>
+                        <!-- Кнопка обновления статуса (PUT) -->
+                        <button onclick="toggleTaskStatus(${task.id}, ${task.is_completed})">${buttonText}</button>
+                        <!-- Кнопка удаления (DELETE) -->
+                        <button onclick="deleteTask(${task.id})" style="color: red;">Удалить</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // Создание задачи (POST)
+        async function createTask() {
+            const title = document.getElementById("task-title").value;
+            const city = document.getElementById("task-city").value;
+            const description = document.getElementById("task-desc").value;
+            const csrfToken = getCookie("csrf_access_token");
+
+            if (!csrfToken) {
+                alert("Ошибка безопасности: CSRF-токен не найден. Авторизуйтесь заново.");
+                return;
+            }
+
+            // Формируем JSON строго по схеме TaskCreate
+            const taskData = {
+                title: title,
+                city: city,
+                description: description || null,
+                is_completed: false
+            };
+
+            const response = await fetch(`${BACKEND_URL}/tasks/`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": csrfToken
+                },
+                body: JSON.stringify(taskData),
+                credentials: "include"
+            });
+
+            if (response.ok) {
+                // Очищаем форму после успеха
+                document.getElementById("task-title").value = "";
+                document.getElementById("task-city").value = "";
+                document.getElementById("task-desc").value = "";
+                loadTasks();
+            } else {
+                const data = await response.json();
+                alert("Ошибка при создании: " + JSON.stringify(data.detail));
+            }
+        }
+
+        // Изменение статуса задачи (PUT по схеме TaskUpdate)
+        async function toggleTaskStatus(taskId, currentStatus) {
+            const csrfToken = getCookie("csrf_access_token");
+
+            if (!csrfToken) {
+                alert("Ошибка: отсутствует CSRF-токен");
+                return;
+            }
+
+            const response = await fetch(`${BACKEND_URL}/tasks/${taskId}`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": csrfToken
+                },
+                // Отправляем измененный статус
+                body: JSON.stringify({ is_completed: !currentStatus }),
+                credentials: "include"
+            });
+
+            if (response.ok) {
+                loadTasks();
+            } else {
+                alert("Ошибка обновления задачи");
+            }
+        }
+
+        // Удаление задачи (DELETE)
+        async function deleteTask(taskId) {
+            const csrfToken = getCookie("csrf_access_token");
+
+            if (!csrfToken) {
+                alert("Ошибка: отсутствует CSRF-токен");
+                return;
+            }
+
+            const response = await fetch(`${BACKEND_URL}/tasks/${taskId}`, {
+                method: "DELETE",
+                headers: {
+                    "X-CSRF-Token": csrfToken
+                },
+                credentials: "include"
+            });
+
+            if (response.ok) {
+                loadTasks();
+            } else {
+                alert("Ошибка при удалении задачи");
+            }
+        }
+
+        // Запуск при загрузке страницы
+        loadTasks();
+    </script>
+</body>
+</html>
