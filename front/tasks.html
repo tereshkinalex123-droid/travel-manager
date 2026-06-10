@@ -11,7 +11,9 @@
         .task-item { border-bottom: 1px solid #eee; padding: 15px 0; width: 500px; display: flex; justify-content: space-between; align-items: center; }
         .completed { text-decoration: line-through; color: gray; }
         button { padding: 5px 10px; cursor: pointer; margin-left: 5px; }
-        .tag { font-size: 0.8em; background: #eee; padding: 3px 6px; border-radius: 4px; }
+        .tag { font-size: 0.8em; background: #eee; padding: 3px 6px; border-radius: 4px; display: inline-block; margin-top: 5px; }
+        .weather-tag { background-color: #e0f7fa; color: #006064; font-weight: bold; }
+        .pending-tag { background-color: #fff3e0; color: #e65100; font-style: italic; }
     </style>
 </head>
 <body>
@@ -77,10 +79,28 @@
                 const titleClass = task.is_completed ? "completed" : "";
                 const buttonText = task.is_completed ? "Открыть" : "Выполнить";
 
+                // Формируем HTML-код для отображения кешированной погоды
+                let weatherHtml = '';
+                if (task.weather_cache) {
+                    weatherHtml = `
+                        <span class="tag weather-tag">
+                            🌡️ ${task.weather_cache.temperature}°C, ${task.weather_cache.condition}
+                        </span>
+                    `;
+                } else {
+                    weatherHtml = `
+                        <span class="tag pending-tag">
+                            ⏳ Fetching weather...
+                        </span>
+                    `;
+                }
+
                 div.innerHTML = `
                     <div class="${titleClass}">
-                        <strong>${task.title}</strong> <span class="tag">📍 ${task.city}</span>
-                        ${task.description ? `<br><small style="color:666">${task.description}</small>` : ''}
+                        <strong>${task.title}</strong>
+                        <span class="tag">📍 ${task.city}</span>
+                        ${weatherHtml}
+                        ${task.description ? `<br><small style="color:#666">${task.description}</small>` : ''}
                     </div>
                     <div>
                         <!-- Кнопка обновления статуса (PUT) -->

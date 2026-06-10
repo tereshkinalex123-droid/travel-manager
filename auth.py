@@ -30,23 +30,12 @@ def verify_password(plain_password: str, hashed: str) -> bool:
     )
 
 
-# from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-
-# 1. Объявляем схему. Она вернет кнопку Authorize и заставит Swagger отправлять заголовок
-# security_scheme = HTTPBearer()
-
-
 async def get_current_user(
         request: Request,
         payload: TokenPayload = Depends(security.access_token_required),
         db: AsyncSession = Depends(get_db)
 ):
     username = payload.sub
-    print()
-    for name, value in request.cookies.items():
-        print(f"{name}: {value}")
-    print()
-    print(username)
     if not username:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

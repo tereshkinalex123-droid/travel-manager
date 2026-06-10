@@ -68,3 +68,14 @@ async def create_user(db: AsyncSession, username: str, hashed_password: str):
     await db.commit()
     await db.refresh(db_user)
     return db_user
+
+#WEATHER
+
+async def update_task_weather(db: AsyncSession, task_id: int, weather_data: dict) -> None:
+    stmt = (
+        update(Task)
+        .where(Task.id == task_id)
+        .values(weather_cache=weather_data)
+    )
+    await db.execute(stmt)
+    await db.commit()

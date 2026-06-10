@@ -1,10 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from sqlalchemy.ext.asyncio import AsyncSession
-from database import get_db
-from crud import create_task, get_task, get_tasks, update_task, delete_task
+from database import get_db, AsyncSessionLocal
+from crud import create_task, get_task, get_tasks, update_task, delete_task, update_task_weather
 from schemas import TaskCreate, TaskUpdate, TaskResponse
 from auth import get_current_user
 from models import User
+from services.weather import fetch_weather
 
 router = APIRouter(
     prefix="/tasks",
@@ -14,10 +15,15 @@ router = APIRouter(
 @router.post("/", response_model=TaskResponse, status_code=status.HTTP_201_CREATED)
 async def create_task_endpoint(
         task: TaskCreate,
+        background_tasks: BackgroundTasks,
         db: AsyncSession = Depends(get_db),
         current_user: User = Depends(get_current_user)
 ):
-    return await create_task(db, task, current_user.id)
+    new_task = await create_task(db, task, current_user.id)
+
+    background_tasks.add_task(update_task_weather_bg, new_task.id, new_task.city)
+
+    return new_task
 
 @router.get("/", response_model=list[TaskResponse])
 async def list_tasks_endpoint(
@@ -59,3 +65,9 @@ async def delete_task_endpoint(
 ):
     await delete_task(db, task_id, current_user.id)
     return None
+
+async def update_task_weather_bg(task_id: int, city: str):
+    weather_data = await fetch_weather(city)
+    if weather_data:
+        async with AsyncSessionLocal() as db:
+            await update_task_weather(db, task_id, weather_data)
