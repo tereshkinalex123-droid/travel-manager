@@ -66,8 +66,10 @@ async def delete_task_endpoint(
     await delete_task(db, task_id, current_user.id)
     return None
 
-async def update_task_weather_bg(task_id: int, city: str):
+async def update_task_weather_bg(
+        task_id: int,
+        city: str,
+        db: AsyncSession = Depends(get_db)):
     weather_data = await fetch_weather(city)
     if weather_data:
-        async with AsyncSessionLocal() as db:
-            await update_task_weather(db, task_id, weather_data)
+        await update_task_weather(db, task_id, weather_data)

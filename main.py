@@ -1,11 +1,25 @@
 #main
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from routers import weather, tasks, auth
 from auth import security
+import redis.asyncio as aioredis
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.redis = aioredis.from_url(
+        "redis://localhost:6379",
+        encoding="utf8",
+        decode_responses=True
+    )
+    yield
+
+    await app.state.redis.close()
 
 app = FastAPI(
     title="Travel Task Manager",
+    lifespan=lifespan,
     swagger_ui_parameters={
         "persistAuthorization": True,
     }

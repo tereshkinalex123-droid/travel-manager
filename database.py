@@ -2,6 +2,7 @@ import os
 from dotenv import load_dotenv
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker, declarative_base
+from fastapi import Request
 
 load_dotenv()
 
@@ -14,3 +15,6 @@ Base = declarative_base()
 async def get_db():
     async with AsyncSessionLocal() as session:
         yield session
+
+async def get_redis(request: Request):
+    return request.app.state.redis
