@@ -75,21 +75,21 @@
                 const div = document.createElement("div");
                 div.className = "task-item";
 
-                // Проверяем статус выполнения для отображения класса зачеркивания
                 const titleClass = task.is_completed ? "completed" : "";
                 const buttonText = task.is_completed ? "Открыть" : "Выполнить";
 
-                // Формируем HTML-код для отображения кешированной погоды
+                // Добавляем уникальный HTML ID для каждого погодного бейджа
                 let weatherHtml = '';
                 if (task.weather_cache) {
+                    const temp = task.weather_cache.temperature;
                     weatherHtml = `
-                        <span class="tag weather-tag">
-                            🌡️ ${task.weather_cache.temperature}°C, ${task.weather_cache.condition}
+                        <span id="weather-badge-${task.id}" class="tag weather-tag">
+                            🌡️ ${temp}°C, ${task.weather_cache.condition}
                         </span>
                     `;
                 } else {
                     weatherHtml = `
-                        <span class="tag pending-tag">
+                        <span id="weather-badge-${task.id}" class="tag pending-tag">
                             ⏳ Fetching weather...
                         </span>
                     `;
@@ -103,9 +103,7 @@
                         ${task.description ? `<br><small style="color:#666">${task.description}</small>` : ''}
                     </div>
                     <div>
-                        <!-- Кнопка обновления статуса (PUT) -->
                         <button onclick="toggleTaskStatus(${task.id}, ${task.is_completed})">${buttonText}</button>
-                        <!-- Кнопка удаления (DELETE) -->
                         <button onclick="deleteTask(${task.id})" style="color: red;">Удалить</button>
                     </div>
                 `;
@@ -170,7 +168,6 @@
                     "Content-Type": "application/json",
                     "X-CSRF-Token": csrfToken
                 },
-                // Отправляем измененный статус
                 body: JSON.stringify({ is_completed: !currentStatus }),
                 credentials: "include"
             });
@@ -208,6 +205,32 @@
 
         // Запуск при загрузке страницы
         loadTasks();
+
+        const ws = new WebSocket("ws://localhost:8000/ws");
+
+        ws.onopen = function() {
+            console.log("INFO: WebSocket connection established.");
+        };
+
+        ws.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+
+            if (data.type === "weather_update") {
+                console.log("WebSocket: Received weather update", data);
+
+                const badge = document.getElementById(`weather-badge-${data.task_id}`);
+                if (badge) {
+                    const temp = data.weather_cache.temperature;
+
+                    badge.className = "tag weather-tag";
+                    badge.innerHTML = `🌡️ ${temp}°C, ${data.weather_cache.condition}`;
+                }
+            }
+        };
+
+        ws.onclose = function() {
+            console.log("INFO: WebSocket connection closed.");
+        };
     </script>
 </body>
 </html>

@@ -4,8 +4,11 @@ from database import get_db, AsyncSessionLocal
 from crud import create_task, get_task, get_tasks, update_task, delete_task, update_task_weather
 from schemas import TaskCreate, TaskUpdate, TaskResponse
 from auth import get_current_user
-from models import User
 from services.weather import fetch_weather
+
+from sqlalchemy import select
+from models import User, Task
+from websocket_manager import ws_manager
 
 router = APIRouter(
     prefix="/tasks",
@@ -66,10 +69,22 @@ async def delete_task_endpoint(
     await delete_task(db, task_id, current_user.id)
     return None
 
-async def update_task_weather_bg(
-        task_id: int,
-        city: str,
-        db: AsyncSession = Depends(get_db)):
+async def update_task_weather_bg(task_id: int, city: str):
     weather_data = await fetch_weather(city)
     if weather_data:
-        await update_task_weather(db, task_id, weather_data)
+        async with AsyncSessionLocal() as db:
+
+            await update_task_weather(db, task_id, weather_data)
+
+            result = await db.execute(select(Task).where(Task.id == task_id))
+            task = result.scalar_one_or_none()
+
+            if task:
+                await ws_manager.send_personal_message(
+                    {
+                        "type": "weather_update",
+                        "task_id": task.id,
+                        "weather_cache": task.weather_cache
+                    },
+                    user_id=task.user_id
+                )
