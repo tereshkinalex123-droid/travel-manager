@@ -1,18 +1,26 @@
 import json
+from urllib.request import Request
+
 import httpx
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Request
 from dotenv import load_dotenv
 from schemas import WeatherResponse
 from services.weather import fetch_weather
 from redis.asyncio import Redis
 from database import get_redis
+from limiter import limiter
+
 
 load_dotenv()
 
 router = APIRouter(prefix="/weather", tags=["weather"])
 
 @router.get("/{city}", response_model=WeatherResponse)
-async def get_weather(city: str, redis: Redis = Depends(get_redis)):
+@limiter.limit("5/minute") #the order makes sense!
+async def get_weather(
+        request: Request, #limiter requires to extract user IP
+        city: str,
+        redis: Redis = Depends(get_redis)):
     cache_key = f"weather:{city.lower()}"
     cached_data = await redis.get(cache_key)
 
@@ -21,7 +29,7 @@ async def get_weather(city: str, redis: Redis = Depends(get_redis)):
         data = json.loads(cached_data)
         return {
             "city": city,
-            "temperature": data["temp_c"],
+            "temperature": data["temperature"],
             "condition": data["condition"]
         }
 
@@ -34,6 +42,6 @@ async def get_weather(city: str, redis: Redis = Depends(get_redis)):
 
     return {
         "city": city,
-        "temperature": weather_data["temp_c"],
+        "temperature": weather_data["temperature"],
         "condition": weather_data["condition"]
     }

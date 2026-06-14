@@ -1,10 +1,17 @@
 #main
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from routers import weather, tasks, auth
 from auth import security
+
 import redis.asyncio as aioredis
+
+from limiter import limiter
+from slowapi.errors import RateLimitExceeded
+from slowapi import _rate_limit_exceeded_handler
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -24,6 +31,9 @@ app = FastAPI(
         "persistAuthorization": True,
     }
 )
+
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 security.handle_errors(app)
 
