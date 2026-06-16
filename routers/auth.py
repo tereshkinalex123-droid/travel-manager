@@ -31,5 +31,4 @@ async def login(
         raise HTTPException(status_code=401, detail="Incorrect username or password")
     access_token = security.create_access_token(uid=user.username)
     security.set_access_cookies(access_token, response)
-    print(access_token)
     return {"access_token": access_token, "token_type": "bearer"}

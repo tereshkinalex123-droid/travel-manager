@@ -15,16 +15,12 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 celery_engine = create_async_engine(
     DATABASE_URL,
     poolclass=NullPool,  #Disable connection caching for Celery
-    echo=True
+    echo=False
 )
 CelerySessionLocal = sessionmaker(celery_engine, class_=AsyncSession, expire_on_commit=False)
 
 
 def run_async(coro):
-    """
-    Helper function to execute asynchronous coroutines
-    inside Celery's synchronous thread worker.
-    """
     try:
         return asyncio.run(coro)
     except RuntimeError:

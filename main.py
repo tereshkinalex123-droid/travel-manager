@@ -1,22 +1,33 @@
-#main
+# main.py
 from contextlib import asynccontextmanager
-
-import jwt  # Import PyJWT (already installed in your environment)
-
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, status
+import time
+import logging
+import jwt  # Import PyJWT
+import redis.asyncio as aioredis
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, status, Request
 from fastapi.middleware.cors import CORSMiddleware
+
 from routers import weather, tasks, auth
 from auth import security, config
-
 from websocket_manager import ws_manager
 from database import AsyncSessionLocal
 from crud import get_user_by_username
-
-import redis.asyncio as aioredis
-
 from limiter import limiter
 from slowapi.errors import RateLimitExceeded
 from slowapi import _rate_limit_exceeded_handler
+
+api_logger = logging.getLogger("api_logger")
+api_logger.setLevel(logging.INFO)
+api_logger.propagate = False
+
+if not api_logger.handlers:
+    console_handler = logging.StreamHandler()
+    formatter = logging.Formatter(
+        fmt="%(asctime)s - %(levelname)s - %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S"
+    )
+    console_handler.setFormatter(formatter)
+    api_logger.addHandler(console_handler)
 
 
 @asynccontextmanager
@@ -27,8 +38,8 @@ async def lifespan(app: FastAPI):
         decode_responses=True
     )
     yield
-
     await app.state.redis.close()
+
 
 app = FastAPI(
     title="Travel Task Manager",
@@ -43,8 +54,25 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 security.handle_errors(app)
 
+@app.middleware("http")
+async def log_requests_middleware(request: Request, call_next):
+    start_time = time.perf_counter()
 
-# main.py (Inside your websocket_endpoint function)
+    response = await call_next(request)
+
+    process_time = (time.perf_counter() - start_time) * 1000
+    client_ip = request.client.host if request.client else "unknown"
+
+    api_logger.info(
+        f"IP: {client_ip:15} | "
+        f"METHOD: {request.method:6} | "
+        f"PATH: {request.url.path:20} | "
+        f"STATUS: {response.status_code} | "
+        f"DURATION: {process_time:.2f}ms"
+    )
+
+    return response
+
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
