@@ -8,7 +8,7 @@ from crud import get_user_by_username
 import bcrypt
 
 config = AuthXConfig(
-    JWT_SECRET_KEY="your-secret-key",
+    JWT_SECRET_KEY="your-secret-key-must-be-at-least-32-characters-long",
     JWT_TOKEN_LOCATION=["cookies"],
     JWT_COOKIE_CSRF_PROTECT=True,
     JWT_COOKIE_SECURE=False,
@@ -44,7 +44,6 @@ async def get_current_user(
         )
 
     user = await get_user_by_username(db, username)
-    print(user.id)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
