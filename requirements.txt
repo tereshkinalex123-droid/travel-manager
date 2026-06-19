@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+asyncpg
+authx
+bcrypt
+redis
+slowapi
+celery
+flower
+httpx
+python-dotenv
+pyjwt
+python-multipart
