@@ -7,7 +7,7 @@ import redis.asyncio as aioredis
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, status, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from routers import weather, tasks, auth
+from routers import weather, tasks, auth, pages
 from auth import security, config
 from websocket_manager import ws_manager
 from database import AsyncSessionLocal
@@ -114,6 +114,7 @@ async def websocket_endpoint(websocket: WebSocket):
 async def health_check():
     return {"status": "ok"}
 
+app.include_router(pages.router)
 app.include_router(auth.router)
 app.include_router(weather.router)
 app.include_router(tasks.router)

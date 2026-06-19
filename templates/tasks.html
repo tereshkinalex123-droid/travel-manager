@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Travel Task Manager - Задачи</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .task-card { border-radius: 10px; border: none; box-shadow: 0 2px 8px rgba(0,0,0,0.04); transition: transform 0.2s; }
+        .task-card:hover { transform: translateY(-2px); }
+        .completed-task { text-decoration: line-through; color: #6c757d; background-color: #f1f3f5; }
+        .weather-badge { background-color: #e0f7fa; color: #006064; font-weight: bold; }
+        .pending-badge { background-color: #fff3e0; color: #e65100; font-style: italic; }
+    </style>
+</head>
+<body>
+    <!-- Навигационная панель -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-5">
+        <div class="container">
+            <span class="navbar-brand fw-bold">Travel Task Manager</span>
+            <span class="navbar-text text-white">
+                Привет, <strong class="text-warning">{{ user.username }}</strong>!
+            </span>
+        </div>
+    </nav>
+
+    <div class="container" style="max-width: 800px;">
+        <!-- Форма создания новой задачи -->
+        <div class="card p-4 mb-4 shadow-sm border-0">
+            <h4 class="fw-bold mb-3">Создать новую задачу</h4>
+            <div class="mb-3">
+                <input type="text" id="task-title" class="form-control" placeholder="Название задачи (например: Покататься на лыжах)">
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <input type="text" id="task-city" class="form-control" placeholder="Город (например: Munich)">
+                </div>
+                <div class="col-md-6">
+                    <input type="text" id="task-desc" class="form-control" placeholder="Описание (необязательно)">
+                </div>
+            </div>
+            <button class="btn btn-primary py-2 fw-bold" onclick="createTask()">Добавить в план</button>
+        </div>
+
+        <h3 class="fw-bold mb-4">Ваш план поездки:</h3>
+
+        <!-- Контейнер задач, рендеримый на сервере с помощью Jinja2 -->
+        <div id="tasks-container" class="d-flex flex-column gap-3">
+            {% for task in tasks %}
+                <div class="card task-card p-3 {% if task.is_completed %}completed-task{% endif %}" id="task-item-{{ task.id }}">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap g-2">
+                        <div>
+                            <h5 class="fw-bold mb-1">{{ task.title }}</h5>
+                            <span class="badge bg-secondary">📍 {{ task.city }}</span>
+
+                            <!-- Погодный бейдж с уникальным ID для WebSocket обновлений -->
+                            {% if task.weather_cache %}
+                                <span id="weather-badge-{{ task.id }}" class="badge weather-badge">
+                                    🌡️ {{ task.weather_cache.temperature or task.weather_cache.temp_c }}°C, {{ task.weather_cache.condition }}
+                                </span>
+                            {% else %}
+                                <span id="weather-badge-{{ task.id }}" class="badge pending-badge">
+                                    ⏳ Fetching weather...
+                                </span>
+                            {% endif %}
+
+                            {% if task.description %}
+                                <p class="text-muted small mt-2 mb-0">{{ task.description }}</p>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-sm {% if task.is_completed %}btn-outline-secondary{% else %}btn-success{% endif %}"
+                                    onclick="toggleTaskStatus({{ task.id }}, {{ 'true' if task.is_completed else 'false' }})">
+                                {{ 'Открыть' if task.is_completed else 'Выполнить' }}
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteTask({{ task.id }})">Удалить</button>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="alert alert-info text-center" id="empty-alert">Ваш список планов пуст. Создайте задачу выше!</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <script>
+
+        // Читаем CSRF-токен из кук
+        function getCookie(name) {
+            const value = `; ${document.cookie}`;
+            const parts = value.split(`; ${name}=`);
+            if (parts.length === 2) return parts.pop().split(';').shift();
+            return null;
+        }
+
+        // Создание задачи (POST)
+        async function createTask() {
+            const title = document.getElementById("task-title").value;
+            const city = document.getElementById("task-city").value;
+            const description = document.getElementById("task-desc").value;
+            const csrfToken = getCookie("csrf_access_token");
+
+            if (!csrfToken) {
+                alert("Ошибка безопасности: CSRF-токен не найден.");
+                return;
+            }
+
+            const response = await fetch(`/tasks/`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": csrfToken
+                },
+                body: JSON.stringify({
+                    title: title,
+                    city: city,
+                    description: description || null,
+                    is_completed: false
+                }),
+                credentials: "include"
+            });
+
+            if (response.ok) {
+                // Поскольку мы используем Jinja2, мы просто перезагружаем страницу,
+                // чтобы отобразить новые, отрендеренные сервером данные.
+                window.location.reload();
+            } else {
+                const data = await response.json();
+                alert("Ошибка создания: " + JSON.stringify(data.detail));
+            }
+        }
+
+        // Переключение статуса (PUT)
+        async function toggleTaskStatus(taskId, currentStatus) {
+            const csrfToken = getCookie("csrf_access_token");
+
+            const response = await fetch(`/tasks/${taskId}`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": csrfToken
+                },
+                body: JSON.stringify({ is_completed: !currentStatus }),
+                credentials: "include"
+            });
+
+            if (response.ok) {
+                window.location.reload();
+            }
+        }
+
+        // Удаление задачи (DELETE)
+        async function deleteTask(taskId) {
+            const csrfToken = getCookie("csrf_access_token");
+
+            const response = await fetch(`/tasks/${taskId}`, {
+                method: "DELETE",
+                headers: {
+                    "X-CSRF-Token": csrfToken
+                },
+                credentials: "include"
+            });
+
+            if (response.ok) {
+                window.location.reload();
+            }
+        }
+
+        // ==========================================
+        // НАСТРОЙКА WEBSOCKET ДЛЯ ОБНОВЛЕНИЯ ПОГОДЫ LIVE
+        // ==========================================
+        const ws = new WebSocket("ws://localhost:8000/ws");
+
+        ws.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+
+            if (data.type === "weather_update") {
+                const badge = document.getElementById(`weather-badge-${data.task_id}`);
+                if (badge) {
+                    const temp = data.weather_cache.temperature !== undefined ? data.weather_cache.temperature : data.weather_cache.temp_c;
+
+                    // Обновляем бейдж погоды в реальном времени!
+                    badge.className = "badge weather-badge weather-tag";
+                    badge.innerHTML = `🌡️ ${temp}°C, ${data.weather_cache.condition}`;
+                }
+            }
+        };
+    </script>
+</body>
+</html>
