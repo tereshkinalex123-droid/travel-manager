@@ -6,9 +6,12 @@ from fastapi import Request
 from database import get_db
 from crud import get_user_by_username
 import bcrypt
+import os
+
+JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
 
 config = AuthXConfig(
-    JWT_SECRET_KEY="your-secret-key-must-be-at-least-32-characters-long",
+    JWT_SECRET_KEY=JWT_SECRET_KEY,
     JWT_TOKEN_LOCATION=["cookies"],
     JWT_COOKIE_CSRF_PROTECT=True,
     JWT_COOKIE_SECURE=False,

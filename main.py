@@ -54,26 +54,6 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 security.handle_errors(app)
 
-# @app.middleware("http")
-# async def log_requests_middleware(request: Request, call_next):
-#     start_time = time.perf_counter()
-#
-#     response = await call_next(request)
-#
-#     process_time = (time.perf_counter() - start_time) * 1000
-#     client_ip = request.client.host if request.client else "unknown"
-#
-#     api_logger.info(
-#         f"IP: {client_ip:15} | "
-#         f"METHOD: {request.method:6} | "
-#         f"PATH: {request.url.path:20} | "
-#         f"STATUS: {response.status_code} | "
-#         f"DURATION: {process_time:.2f}ms"
-#     )
-#
-#     return response
-
-
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     headers = dict(websocket.headers)
