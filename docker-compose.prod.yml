@@ -1,0 +1,96 @@
+version: '3.8'
+
+services:
+  # 1. Database Service (Secured, no exposed ports, resource-limited)
+  postgres:
+    image: postgres:16-alpine
+    container_name: travel_postgres_prod
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres # Change this in .env and here for real production
+      POSTGRES_DB: travel_tasks
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    deploy:
+      resources:
+        limits:
+          memory: 250M
+
+  # 2. Redis Service (Secured inside Docker network, no exposed ports)
+  redis:
+    image: redis:7-alpine
+    container_name: travel_redis_prod
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 100M
+
+  # 3. FastAPI Web Application (Bound to localhost, --reload removed)
+  fastapi_app:
+    build: .
+    container_name: travel_fastapi_prod
+    restart: unless-stopped
+    command: uvicorn main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "127.0.0.1:8000:8000" # Only accessible locally on the VPS (via Nginx)
+    env_file:
+      - .env
+    depends_on:
+      - postgres
+      - redis
+    deploy:
+      resources:
+        limits:
+          memory: 250M
+
+  # 4. Celery Worker (Concurrency limited to 1 for memory protection)
+  celery_worker:
+    build: .
+    container_name: travel_celery_worker_prod
+    restart: unless-stopped
+    command: celery -A celery_tasks worker --concurrency=1 --loglevel=info
+    env_file:
+      - .env
+    depends_on:
+      - postgres
+      - redis
+    deploy:
+      resources:
+        limits:
+          memory: 200M
+
+  # 5. Celery Beat
+  celery_beat:
+    build: .
+    container_name: travel_celery_beat_prod
+    restart: unless-stopped
+    command: celery -A celery_app beat --loglevel=info
+    env_file:
+      - .env
+    depends_on:
+      - postgres
+      - redis
+    deploy:
+      resources:
+        limits:
+          memory: 100M
+
+  # 6. Flower Dashboard (Bound to localhost)
+  flower:
+    build: .
+    container_name: travel_flower_prod
+    restart: unless-stopped
+    command: celery -A celery_app --broker=redis://redis:6379/0 flower --port=5555
+    ports:
+      - "127.0.0.1:5555:5555" # Bound to localhost; we will access this via Nginx
+    depends_on:
+      - redis
+    deploy:
+      resources:
+        limits:
+          memory: 100M
+
+volumes:
+  postgres_data:
