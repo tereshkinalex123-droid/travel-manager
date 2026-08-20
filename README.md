@@ -1,24 +1,22 @@
-TRAVEL TASK MANAGER
-Асинхронное веб-приложение для планирования задач в путешествиях с интеграцией погодных данных в реальном времени.
+# TRAVEL TASK MANAGER
 
-СТЕК ТЕХНОЛОГИЙ:
-Backend: Python, FastAPI, SQLAlchemy, Pydantic, Alembic
-Database & Cache: PostgreSQL, Redis
-Asynchronous Tasks: Celery, Celery Beat, Flower
-Tools & Frontend: WebSockets, Jinja2 Templates, Bootstrap, Docker
+Asynchronous web application for planning travel tasks with real-time weather data integration.
 
-ЧТО БЫЛО СДЕЛАНО:
-1) Разработка архитектуры бэкенда:
-  Спроектировал и разработал асинхронное веб-приложение на FastAPI c поддеркой WebSocket-соединения для мгновенного обновления.
-  Настроил интеграцию с внешним API (WeatherAPI).
-2) Работа с данными и миграции:
-  Настроил асинхронное взаимодействие с СУБД PostgreSQL через SQLAlchemy.
-  Реализовал автоматический запуск миграций с помощью Alembic.
-3) Очереди задач и фоновые процессы:
-  Реализовал фоновое обновление погодных данных и периодические задачи с помощью Celery + Redis.
-4) Безопасность:
-  Реализовал аутентификацию пользователей с использованием JWT-токенов и HttpOnly куки.
-  Настроил динамический rate-limiting запросов с привязкой к ID пользователей для защиты API от перегрузок.
-5) Деплой и развертывание:
-  Полностью контейнеризировал стек из 6 связанных сервисов (FastAPI, Postgres, Redis, Celery Worker, Celery Beat, Flower) с помощью Docker и Docker Compose.
-  Развернул приложение в продакшн на Linux-сервере.
+## TECH STACK
+
+**Backend:** Python, FastAPI, SQLAlchemy, Pydantic, Alembic  
+**Database & Cache:** PostgreSQL, Redis  
+**Asynchronous Tasks:** Celery, Celery Beat, Flower  
+**Tools & Frontend:** WebSockets, Jinja2 Templates, Bootstrap, Docker
+
+## WHAT WAS DONE
+
+- **Backend architecture development:** Designed and developed an asynchronous web application on FastAPI with WebSocket connection support for instant updates. Configured integration with an external API (WeatherAPI).
+
+- **Data management and migrations:** Configured asynchronous interaction with PostgreSQL via SQLAlchemy. Implemented automatic migration execution using Alembic.
+
+- **Task queues and background processes:** Implemented background weather data updates and periodic tasks using Celery + Redis.
+
+- **Security:** Implemented user authentication using JWT tokens and HttpOnly cookies. Configured dynamic rate-limiting tied to user IDs to protect the API from overloads.
+
+- **Deployment:** Fully containerized the stack of 6 interconnected services (FastAPI, Postgres, Redis, Celery Worker, Celery Beat, Flower) using Docker and Docker Compose. Deployed the application to production on a Linux server.
