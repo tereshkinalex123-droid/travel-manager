@@ -2,7 +2,7 @@
 
 Asynchronous web application for planning travel tasks with real-time weather data integration.
 
-# VIDEO REVIEW
+## VIDEO REVIEW
 
 https://drive.google.com/file/d/1DWdbvCiarj279HNkW_FIth67RKp333Ik/view?usp=sharing
 
